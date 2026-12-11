@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tatil mi?">
+<meta name="theme-color" content="#f7efe0">
+<title>İstanbul Tatil Radarı</title>
+<style>
+:root{--krem:#f7efe0;--kart:#fffaf0;--kahve:#4a2f1d;--soluk:#7d6250;--kehribar:#d98a13;--acik:#f3d9a4;--cizgi:#e6d3b3;--koyu:#8a3b12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--krem);color:var(--kahve);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 14px calc(30px + env(safe-area-inset-bottom))}
+main{max-width:980px;margin:auto}
+h1{font:700 1.6rem Georgia,serif;margin:18px 0 2px}
+h2{font:700 1.1rem Georgia,serif;margin:0 0 10px}
+.alt{color:var(--soluk);font-size:.85rem}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:18px;padding:16px;margin-top:12px;min-width:0}
+select,input,button{font:inherit;color:var(--kahve);background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:10px 12px;min-height:44px;max-width:100%}
+button{cursor:pointer}
+button.ana,button[aria-pressed=true]{background:var(--kahve);color:var(--krem);border-color:var(--kahve)}
+.satir{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gunler{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px}
+.gunler button{flex:1 0 82px;display:flex;flex-direction:column;align-items:center;line-height:1.3}
+.gunler small{font-size:.75rem;opacity:.8}
+.iki{display:grid;gap:0 12px}
+@media(min-width:760px){.iki{grid-template-columns:1fr 1fr}}
+.buyuk{font:700 4.2rem/1 Georgia,serif;color:var(--koyu)}
+.cubuk{height:10px;background:var(--cizgi);border-radius:9px;overflow:hidden;margin:4px 0 12px}
+.cubuk i{display:block;height:100%;background:var(--kehribar)}
+.ust{display:flex;justify-content:space-between;gap:8px;font-size:.92rem}
+.etiket{display:inline-block;background:var(--acik);border-radius:20px;padding:4px 12px;font-weight:600}
+.tablo{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+td,th{border-bottom:1px solid var(--cizgi);padding:7px 5px;text-align:left}
+a{color:var(--koyu)}
+.uyari{background:var(--acik);border-radius:12px;padding:10px 12px;margin-top:12px}
+.ilceler{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));max-height:200px;overflow:auto;border:1px solid var(--cizgi);border-radius:12px;padding:8px;margin-top:8px}
+.ilceler label{display:flex;gap:6px;align-items:center;min-height:34px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>İstanbul Tatil Radarı</h1>
+<div class="alt">Kar ve sağanak odaklı kişisel tahmin. Resmî tatil kararını yalnızca Valilik açıklar.</div>
+<div class="uyari" id="onizleme">Bu yazıyı görüyorsanız dosya önizlemede açılmış ve çalışmıyor. Dosyayı bir web adresine yükleyip Safari'de açın.</div>
+<div class="satir" style="margin-top:12px">
+  <select id="ilce" aria-label="İlçe"></select>
+  <button id="yenile">Yenile</button>
+  <span class="alt" id="durum"></span>
+</div>
+<div class="gunler" id="gunler"></div>
+
+<div class="iki">
+  <section class="kart" id="sonuc"><h2>Yükleniyor…</h2></section>
+  <section class="kart" id="bilesen"></section>
+</div>
+
+<section class="kart">
+  <h2>Kaynak görünümü</h2>
+  <div class="tablo" id="modeller"></div>
+  <p class="alt">Pencere: önceki gün 18.00 – seçili gün 18.00. Hava verisi: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>
+  <div class="satir">
+    <a href="https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=İstanbul" target="_blank" rel="noopener">MGM tahmini</a> ·
+    <a href="https://www.mgm.gov.tr/meteouyari/turkiye.aspx" target="_blank" rel="noopener">MGM MeteoUyarı</a> ·
+    <a href="https://akom.ibb.istanbul/" target="_blank" rel="noopener">AKOM</a> ·
+    <a href="http://www.istanbul.gov.tr/" target="_blank" rel="noopener">İstanbul Valiliği</a>
+  </div>
+  <details><summary style="padding:10px 0">Hesap nasıl yapılıyor?</summary>
+  <p class="alt">Toplam = %40 şiddet + %25 ulaşım + %20 ilçe + %15 geçmiş/model. Şiddet; kar toplamı, kar örtüsü, yağmur toplamı ve saatlik en yüksek yağıştan en güçlü olanıdır. Ulaşım 06–09 ve 12–18 saatlerine ve geceden biriken kara bakar; buzlanma bu bileşene en fazla 15 puan ekler. İlçe puanı tehlike zayıfsa küçültülür. Geçmiş kayıtlar, şiddeti ±15 yakın günler varsa devreye girer. Sonuç istatistiksel olarak doğrulanmış bir olasılık değil, bir risk puanıdır. MGM ve AKOM uyarıları hesaba otomatik girmez.</p></details>
+  <details><summary style="padding:10px 0">Bu ilçenin hassasiyetini ayarla</summary>
+  <p class="alt">Başlangıç değerleri yaklaşık varsayımdır, resmî veri değildir. Kendi gözleminize göre değiştirin.</p>
+  <label>Kar: <b id="kv"></b><br><input type="range" min="0" max="100" step="5" id="ks"></label><br>
+  <label>Sel: <b id="sv"></b><br><input type="range" min="0" max="100" step="5" id="ss"></label></details>
+</section>
+
+<section class="kart">
+  <h2>Kayıt defteri</h2>
+  <div class="satir">
+    <input type="date" id="ktarih" aria-label="Kayıt tarihi">
+    <button data-tur="oldu" aria-pressed="false">Tatil Oldu</button>
+    <button data-tur="ilce" aria-pressed="false">İlçe Bazlı Tatil</button>
+    <button data-tur="yok" aria-pressed="false">Tatil Olmadı</button>
+  </div>
+  <div class="ilceler" id="secim" hidden></div>
+  <div class="satir" style="margin-top:8px"><button class="ana" id="kaydet">Kaydet</button><span class="alt" id="kmesaj"></span></div>
+  <div class="tablo" id="kayitlar"></div>
+  <div class="satir" style="margin-top:10px">
+    <button id="disa">Yedek al</button>
+    <button id="ice">Yedek yükle</button>
+    <input type="file" id="dosya" accept=".json,application/json" hidden>
+  </div>
+  <p class="alt">Kayıtlar yalnızca bu cihazın tarayıcısında durur. iPad ile iPhone arasında taşımak için yedek alıp diğerinde yükleyin.</p>
+</section>
+</main>
+
+<script>
+document.getElementById('onizleme').remove();
+// ad, enlem, boylam, kar hassasiyeti, sel hassasiyeti (yaklaşık başlangıç değerleri)
+const ILCELER=[
+["Adalar",40.87,29.13,55,30],["Arnavutköy",41.18,28.74,90,55],["Ataşehir",40.99,29.12,50,60],["Avcılar",40.98,28.72,45,65],["Bağcılar",41.04,28.86,45,70],["Bahçelievler",41.00,28.86,40,65],["Bakırköy",40.98,28.87,30,65],["Başakşehir",41.09,28.80,70,70],["Bayrampaşa",41.05,28.91,40,60],["Beşiktaş",41.04,29.01,40,55],["Beykoz",41.13,29.10,80,50],["Beylikdüzü",41.00,28.64,55,50],["Beyoğlu",41.04,28.98,40,60],["Büyükçekmece",41.02,28.58,60,60],["Çatalca",41.14,28.46,90,50],["Çekmeköy",41.04,29.18,80,50],["Esenler",41.04,28.89,45,70],["Esenyurt",41.03,28.68,60,75],["Eyüpsultan",41.05,28.93,65,60],["Fatih",41.02,28.94,35,55],["Gaziosmanpaşa",41.06,28.92,60,60],["Güngören",41.02,28.87,40,65],["Kadıköy",40.98,29.03,30,65],["Kağıthane",41.08,28.97,55,75],["Kartal",40.89,29.19,45,55],["Küçükçekmece",41.00,28.78,45,80],["Maltepe",40.93,29.13,45,55],["Pendik",40.88,29.23,60,60],["Sancaktepe",41.00,29.23,70,60],["Sarıyer",41.17,29.05,75,50],["Silivri",41.07,28.25,70,55],["Sultanbeyli",40.97,29.27,80,60],["Sultangazi",41.11,28.87,75,60],["Şile",41.18,29.61,90,50],["Şişli",41.06,28.99,45,50],["Tuzla",40.82,29.30,45,65],["Ümraniye",41.02,29.12,55,65],["Üsküdar",41.02,29.02,40,70],["Zeytinburnu",40.99,28.90,30,60]];
+const MODELLER={ecmwf_ifs025:"ECMWF",gfs_seamless:"GFS",icon_seamless:"ICON"};
+const TUR={oldu:"Tatil Oldu",ilce:"İlçe Bazlı Tatil",yok:"Tatil Olmadı"};
+const $=id=>document.getElementById(id);
+const oku=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch{return v}};
+const yaz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const temiz=a=>Array.isArray(a)?a.filter(r=>r&&/^\d{4}-\d\d-\d\d$/.test(r.tarih)&&TUR[r.tur]&&Array.isArray(r.ilceler)).map(r=>({tarih:r.tarih,tur:r.tur,ilceler:r.ilceler.filter(i=>ILCELER.some(x=>x[0]===i)),sev:Number.isFinite(r.sev)?r.sev:null})):[];
+let kayitlar=temiz(oku('kayitlar',[])), ayar=oku('ayar',{}), veri=null, gun=null, tur=null, istek=0;
+let ilce=oku('ilce','Kadıköy'); if(!ILCELER.some(x=>x[0]===ilce)) ilce='Kadıköy';
+
+const istanbul=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{tarih:`${p.year}-${p.month}-${p.day}`,saat:+p.hour}};
+const ekle=(t,n)=>{const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const bicim=(t,o)=>new Date(t+'T12:00:00Z').toLocaleDateString('tr-TR',{timeZone:'UTC',...o});
+const okulYok=t=>{const g=new Date(t+'T12:00:00Z').getUTCDay();if(g===0||g===6)return'Hafta sonu';return['01-01','04-23','05-01','05-19','07-15','08-30','10-29'].includes(t.slice(5))?'Resmî tatil':''};
+
+// parça parça doğrusal puanlama
+const ara=(x,n)=>{if(x<=n[0][0])return n[0][1];for(let i=1;i<n.length;i++){const[a,b]=n[i-1],[c,d]=n[i];if(x<=c)return b+(d-b)*(x-a)/(c-a)}return n.at(-1)[1]};
+const ort=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const topla=a=>a.reduce((s,x)=>s+(x??0),0);
+const enb=a=>{const f=a.filter(x=>x!=null);return f.length?Math.max(...f):0};
+
+function modelHesap(h,m,tarih){
+  const al=(v,i)=>(h[`${v}_${m}`]||h[v]||[])[i]??null;
+  const bas=h.time.indexOf(ekle(tarih,-1)+'T18:00');
+  if(bas<0||bas+24>h.time.length)return null;
+  const s=[...Array(24)].map((_,k)=>{const i=bas+k;return{saat:(18+k)%24,k,yagis:al('precipitation',i),yagmur:al('rain',i),saganak:al('showers',i),kar:al('snowfall',i),ortu:al('snow_depth',i),t:al('temperature_2m',i),ruzgar:al('wind_gusts_10m',i)}});
+  if(s.filter(x=>x.yagis!=null&&x.t!=null).length<18)return null;
+  const kar=topla(s.map(x=>x.kar)), yagmur=topla(s.map(x=>(x.yagmur??0)+(x.saganak??0)));
+  const saatlik=enb(s.map(x=>x.yagis)), ortu=enb(s.map(x=>x.ortu))*100;
+  const karP=Math.max(ara(kar,[[0,0],[1,20],[3,45],[7,70],[15,95],[25,100]]),ara(ortu,[[0,0],[2,25],[5,50],[10,75],[20,100]]));
+  const selP=Math.max(ara(yagmur,[[0,0],[10,10],[30,35],[60,65],[100,95],[130,100]]),ara(saatlik,[[0,0],[5,10],[15,45],[30,80],[50,100]]));
+  // k: 0=18.00, 12=06.00, 15=09.00, 18=12.00
+  const okul=s.filter(x=>(x.k>=12&&x.k<15)||x.k>=18);
+  const sabahKar=topla(s.slice(0,15).map(x=>x.kar));
+  const ruzgar=enb(okul.map(x=>x.ruzgar));
+  const buz=s.slice(0,15).filter(x=>x.t!=null&&x.t<=1&&((x.yagis??0)>0.1||(x.ortu??0)>0.01));
+  const buzEk=buz.length?(buz.some(x=>x.t<=-2)?15:10):0;
+  const ulasim=Math.min(100,Math.max(
+    ara(sabahKar,[[0,0],[.5,25],[2,60],[5,85],[10,100]]),
+    ara(topla(okul.map(x=>x.kar)),[[0,0],[.5,30],[2,60],[6,95]]),
+    ara(enb(okul.map(x=>x.yagis)),[[0,0],[3,10],[10,40],[20,75],[35,100]]),
+    ara(ruzgar,[[40,0],[60,25],[80,60],[100,90]]))+buzEk);
+  return{m,kar,yagmur,saatlik,ortu,ruzgar,tmin:Math.min(...s.map(x=>x.t).filter(x=>x!=null)),karP,selP,siddet:Math.max(karP,selP),ulasim,buz:buzEk>0};
+}
+
+const hassas=ad=>{const x=ILCELER.find(i=>i[0]===ad);return ayar[ad]||{kar:x[3],sel:x[4]}};
+
+function hesapla(tarih){
+  if(!veri)return null;
+  const ms=Object.keys(MODELLER).map(m=>modelHesap(veri.hourly,m,tarih)).filter(Boolean);
+  if(!ms.length)return null;
+  const siddet=ort(ms.map(x=>x.siddet)), ulasim=ort(ms.map(x=>x.ulasim));
+  const kp=ort(ms.map(x=>x.karP)), sp=ort(ms.map(x=>x.selP)), h=hassas(ilce);
+  const ilceP=((kp*h.kar+sp*h.sel)/(kp+sp||1))*Math.min(1,siddet/50);
+  const uyum=ms.filter(x=>x.siddet>=40).length/ms.length;
+  let gecmis=.5*siddet+.5*uyum*100;
+  const benzer=kayitlar.filter(r=>r.tarih!==tarih&&r.sev!=null&&Math.abs(r.sev-siddet)<=15);
+  if(benzer.length){
+    const oran=ort(benzer.map(r=>r.tur==='oldu'?1:r.tur==='yok'?0:r.ilceler.includes(ilce)?1:.2));
+    const w=Math.min(benzer.length/6,.6); gecmis=gecmis*(1-w)+oran*100*w;
+  }
+  const puan=Math.round(Math.min(95,Math.max(1,.4*siddet+.25*ulasim+.2*ilceP+.15*gecmis)));
+  return{puan,siddet,ulasim,ilceP,gecmis,ms,uyum,n:benzer.length,kp,sp};
+}
+
+const seviye=p=>p<20?'Düşük':p<45?'Takipte kal':p<70?'Güçlü ihtimal':'Çok yüksek';
+
+function ciz(){
+  const bugun=istanbul().tarih;
+  $('gunler').innerHTML=[...Array(7)].map((_,i)=>{const t=ekle(bugun,i),r=hesapla(t),y=okulYok(t);return`<button data-gun="${t}" aria-pressed="${t===gun}"><small>${i===0?'Bugün':i===1?'Yarın':bicim(t,{weekday:'short'})}</small><b>${y?'—':r?'%'+r.puan:'?'}</b><small>${bicim(t,{day:'numeric',month:'short'})}</small></button>`}).join('');
+  const r=hesapla(gun), y=okulYok(gun), baslik=`<h2>${ilce} · ${bicim(gun,{weekday:'long',day:'numeric',month:'long'})}</h2>`;
+  if(!r){$('sonuc').innerHTML=baslik+'<p>Bu gün için veri yok.</p>';$('bilesen').innerHTML='';$('modeller').innerHTML='';}
+  else{
+    const neden=r.siddet<10?'Belirgin kar veya sağanak sinyali yok.':r.kp>=r.sp?'Ana risk: kar.':'Ana risk: sağanak / sel.';
+    $('sonuc').innerHTML=baslik+(y?`<p class="etiket">${y}: okul yok</p><p class="alt">Hava riski puanı yine aşağıda.</p>`:'')+
+      `<div class="buyuk">%${r.puan}</div><p><span class="etiket">${seviye(r.puan)}</span></p><p>${neden}${r.ms.some(x=>x.buz)?' Sabah buzlanma riski var.':''}</p><p class="alt">${r.ms.length} model; ${Math.round(r.uyum*r.ms.length)} tanesi güçlü şiddet gösteriyor.</p>`;
+    $('bilesen').innerHTML='<h2>Puanın bileşenleri</h2>'+[['Yağış / kar / sel şiddeti',40,r.siddet],['Okul saatleri ulaşım etkisi',25,r.ulasim],['İlçe hassasiyeti',20,r.ilceP],[`Geçmiş ve model uyumu (${r.n} benzer kayıt)`,15,r.gecmis]].map(([a,w,v])=>`<div class="ust"><span>${a} · %${w}</span><b>${Math.round(v)}/100</b></div><div class="cubuk"><i style="width:${v}%"></i></div>`).join('');
+    $('modeller').innerHTML='<table><tr><th>Model</th><th>Kar cm</th><th>Yağmur mm</th><th>En yüksek mm/sa</th><th>Min °C</th><th>Hamle km/sa</th></tr>'+r.ms.map(x=>`<tr><td>${MODELLER[x.m]}</td><td>${x.kar.toFixed(1)}</td><td>${x.yagmur.toFixed(1)}</td><td>${x.saatlik.toFixed(1)}</td><td>${x.tmin.toFixed(1)}</td><td>${x.ruzgar?Math.round(x.ruzgar):'—'}</td></tr>`).join('')+'</table>';
+  }
+  const h=hassas(ilce);$('ks').value=h.kar;$('ss').value=h.sel;$('kv').textContent=h.kar;$('sv').textContent=h.sel;
+}
+
+function defter(){
+  $('kayitlar').innerHTML=kayitlar.length?'<table>'+[...kayitlar].sort((a,b)=>b.tarih.localeCompare(a.tarih)).map(r=>`<tr><td>${bicim(r.tarih,{day:'numeric',month:'short',year:'numeric'})}</td><td>${TUR[r.tur]}${r.ilceler.length?'<br><small>'+r.ilceler.join(', ')+'</small>':''}${r.sev==null?'<br><small class="alt">hava verisi yok, hesaba girmez</small>':''}</td><td><button data-sil="${r.tarih}">Sil</button></td></tr>`).join('')+'</table>':'<p class="alt">Henüz kayıt yok.</p>';
+}
+
+async function yukle(){
+  const no=++istek, x=ILCELER.find(i=>i[0]===ilce), anahtar='hava_'+ilce;
+  veri=null;$('durum').textContent='Veri alınıyor…';ciz();
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${x[1]}&longitude=${x[2]}&hourly=temperature_2m,precipitation,rain,showers,snowfall,snow_depth,wind_gusts_10m&models=${Object.keys(MODELLER)}&past_days=7&forecast_days=7&timezone=Europe%2FIstanbul`;
+  let sonuc=null, mesaj='';
+  try{
+    const c=await fetch(url);if(!c.ok)throw new Error(c.status);
+    const j=await c.json();if(!j.hourly?.time)throw new Error('boş');
+    sonuc=j;const an=Date.now();yaz(anahtar,{an,j});mesaj='Güncellendi '+new Date(an).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    const s=oku(anahtar,null);
+    if(s){sonuc=s.j;mesaj='Bağlantı yok. Eski veri: '+new Date(s.an).toLocaleString('tr-TR')}
+    else mesaj='Veri alınamadı. İnterneti kontrol edip Yenile\'ye basın.';
+  }
+  if(no!==istek)return;
+  veri=sonuc;$('durum').textContent=mesaj;ciz();
+}
+
+$('ilce').innerHTML=ILCELER.map(x=>`<option>${x[0]}</option>`).join('');
+$('ilce').value=ilce;
+$('secim').innerHTML=ILCELER.map(x=>`<label><input type="checkbox" value="${x[0]}">${x[0]}</label>`).join('');
+$('ilce').onchange=e=>{ilce=e.target.value;yaz('ilce',ilce);yukle()};
+$('yenile').onclick=yukle;
+$('gunler').onclick=e=>{const b=e.target.closest('[data-gun]');if(b){gun=b.dataset.gun;ciz()}};
+for(const[id,k]of[['ks','kar'],['ss','sel']])$(id).oninput=e=>{ayar[ilce]={...hassas(ilce),[k]:+e.target.value};yaz('ayar',ayar);ciz()};
+document.querySelectorAll('[data-tur]').forEach(b=>b.onclick=()=>{tur=b.dataset.tur;document.querySelectorAll('[data-tur]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('secim').hidden=tur!=='ilce'});
+$('kaydet').onclick=()=>{
+  const tarih=$('ktarih').value, sec=tur==='ilce'?[...$('secim').querySelectorAll(':checked')].map(x=>x.value):[];
+  if(!tarih||!tur){$('kmesaj').textContent='Tarih ve sonuç seçin.';return}
+  if(tur==='ilce'&&!sec.length){$('kmesaj').textContent='En az bir ilçe seçin.';return}
+  const eski=kayitlar.find(r=>r.tarih===tarih), r=hesapla(tarih);
+  kayitlar=kayitlar.filter(x=>x.tarih!==tarih);
+  kayitlar.push({tarih,tur,ilceler:sec,sev:r?Math.round(r.siddet):eski?.sev??null});
+  $('kmesaj').textContent=yaz('kayitlar',kayitlar)?'Kaydedildi.':'Tarayıcı kaydetmeye izin vermedi (gizli sekme olabilir).';
+  defter();ciz();
+};
+$('kayitlar').onclick=e=>{const t=e.target.dataset.sil;if(t&&confirm('Bu kayıt silinsin mi?')){kayitlar=kayitlar.filter(r=>r.tarih!==t);yaz('kayitlar',kayitlar);defter();ciz()}};
+$('disa').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(kayitlar)],{type:'application/json'}));a.download='tatil-kayitlari.json';a.click()};
+$('ice').onclick=()=>$('dosya').click();
+$('dosya').onchange=async e=>{try{const y=temiz(JSON.parse(await e.target.files[0].text()));if(!y.length)throw 0;const m=new Map([...kayitlar,...y].map(r=>[r.tarih,r]));kayitlar=[...m.values()];yaz('kayitlar',kayitlar);defter();ciz();$('kmesaj').textContent=y.length+' kayıt yüklendi.'}catch{$('kmesaj').textContent='Bu dosya okunamadı.'}e.target.value=''};
+
+const simdi=istanbul();
+gun=simdi.saat<9?simdi.tarih:ekle(simdi.tarih,1);
+while(okulYok(gun))gun=ekle(gun,1);
+$('ktarih').value=simdi.tarih;
+defter();yukle();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)yukle()});
+</script>
+</body>
+</html>
